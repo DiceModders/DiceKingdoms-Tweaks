@@ -4,7 +4,7 @@ Quality-of-life tweaks for **Dice Kingdoms** (BepInEx 6 IL2CPP).
 
 ## What it does
 
-* **Anonymous attacks**: a **lobby rule** the host sets in Settings > Lobby > Rules. While it is on, nobody sees who attacks whom: the attacker flags next to the player names and the attack summaries of the scoreboard are hidden, and every other player's buildings, units and ships are drawn in one grey colour (yours keep your colour). It only changes what is drawn, never the simulation; players without this mod simply keep seeing the flags.
+* **Anonymous attacks**: a **lobby rule** the host sets in Settings > Lobby > Rules. While it is on, nobody sees who attacks whom: the attacker flags next to the player names and the attack summaries of the scoreboard are hidden, and the other players' ships (also their attack previews), units and projectiles are drawn in grey (yours keep your colour; islands and buildings keep theirs). It only changes what is drawn, never the simulation; players without this mod simply keep seeing the flags.
 * **History window** (top bar button; Escape closes it): every chat message and every event of the match in one scrollable window with *All / Chat / Events* filters. Up to 5000 lines are kept for the match; **Save** writes them to `BepInEx\history\`. The game's own chat and event log only show the latest lines.
 * **Choose the next host** (top bar button, shown only to the host): pick who becomes host when you leave; the mod keeps that player first in the game's own list of host candidates.
 * **Settings > Game > Interface tweaks**: sliders for how many chat lines and event lines stay on screen and for how many seconds (0 keeps the game's own value), and a button that opens the History window.
@@ -19,6 +19,7 @@ The whole mod can be switched off in the mod list; the game's own values come ba
 | `Options.cs` | every option (config entries) |
 | `GameSettings.cs` | the block in Settings > Game |
 | `AnonymousAttacks.cs` | the lobby rule and hiding the attack flags |
+| `AnonymousColours.cs` | the grey ships, units and projectiles of the other players |
 | `ChatLog.cs` | the chat / event log line counts and times; feeds the history |
 | `History.cs` | the kept lines of the match, and saving them |
 | `HistoryWindow.cs` | the History window and its top bar button |

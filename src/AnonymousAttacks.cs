@@ -26,7 +26,7 @@ internal static class AnonymousAttacks
     internal static void Install(Patcher patcher)
     {
         _rule = Core.Lobby.Rules.Toggle("tweaks.anonymousAttacks", "Anonymous attacks", false,
-            "Hides who is attacking: no attacker flags next to the player names, no attack summaries at the top right of the scoreboard, and every other player's models in one grey colour.",
+            "Hides who is attacking: no attacker flags next to the player names, no attack summaries at the top right of the scoreboard, and the other players' ships, units and projectiles in grey.",
             affectsSimulation: false);
         _rule.Changed += _ => RefreshAll();
 
