@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using System.Text.RegularExpressions;
 using DiceModders.ModCore;
 using DiceModders.ModCore.Tools;
 using DiceModders.UiKit;
@@ -15,18 +13,21 @@ using Core = DiceModders.ModCore.ModCore;
 
 /// <summary>
 /// The host chooses who becomes the next host.
-/// How the game picks one (MainMenu.UpdateJoiningLobby, local functions RefreshPlayers / HostConsensus): the host writes an ordered candidate list into
-/// a Steam lobby data key (one Steam id per line). When the host disappears, every client keeps the candidates that are still alive and the FIRST of them
-/// wins (all votes still point at the old host, so they tie and the earliest entry wins). Moving the chosen player to the front of that list is all that
-/// is needed. The game rewrites the list in <c>RefreshPlayers</c>, so a postfix on it puts the choice back right after every rewrite.
-/// The key is found by shape (every line a Steam id, the host's own id among them), so a renamed key does not break this.
+/// How the game picks one (MainMenu.UpdateJoiningLobby, local function HostConsensus): the host writes an ordered candidate list into the Steam lobby
+/// data "players" (one line per player: "P" + Steam id, or "AI" + name). When the host disappears, every client keeps the candidates that are still alive
+/// and the FIRST of them wins (all votes still point at the old host, so they tie and the earliest entry wins). Moving the chosen player to the front of
+/// that list is all that is needed.
+/// Before the match the host's lobby routine writes the list again every 0.1 s, a last time right after the match has started; a postfix on that routine
+/// puts the choice back after every rewrite. (The game's RefreshPlayers does the writing, but it is compiled into the routine: nothing calls it.)
+/// During the match nobody writes the list, so a choice made then is written at once and stays.
 /// </summary>
 internal static class NextHost
 {
-    private static readonly Regex IdLine = new(@"^\D*(\d{15,20})\s*$", RegexOptions.Compiled);
+    private const string ListKey = "players";   // MainMenu.LobbyConsts.PLAYERS
+    private static string EntryOf(ulong steamId) => "P" + steamId;   // LobbyConsts.PLAYERS_PLAYER
 
     internal static ulong Chosen { get; private set; }
-    private static string _listKey;
+    private static bool _failed;
     private static UiScope _ui;
     private static TopBarButtonHandle _button;
     private static UiWindow _window;
@@ -36,11 +37,11 @@ internal static class NextHost
 
     internal static void Install(Patcher patcher)
     {
-        var refresh = typeof(DiceKingdoms.Meta.MainMenu).GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)
-            .SelectMany(t => t.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
-            .FirstOrDefault(m => m.Name.Contains("g__RefreshPlayers"));
-        if (refresh != null) patcher.Patch(refresh.DeclaringType, refresh.Name, typeof(NextHost), postfix: nameof(AfterRefresh));
-        else Plugin.L.LogWarning("next host: the game's RefreshPlayers was not found; the choice is applied when the lobby changes only");
+        // the routine is a coroutine inside the compiler's closure class that holds "waitStartTime" (its generated names are not usable)
+        var routine = typeof(DiceKingdoms.Meta.MainMenu).GetNestedTypes().FirstOrDefault(t => t.GetProperty("waitStartTime") != null)?
+            .GetNestedTypes().FirstOrDefault(t => t.GetMethod("MoveNext") != null);
+        if (routine != null) patcher.Patch(routine, "MoveNext", typeof(NextHost), postfix: nameof(AfterLobbyRoutine));
+        else Plugin.L.LogWarning("next host: the game's lobby routine was not found; choose the next host after the match has started");
         Core.Lobby.Changed += OnLobbyChanged;
     }
 
@@ -53,11 +54,10 @@ internal static class NextHost
 
     internal static void RefreshButton() => _button?.SetVisible(Plugin.On && Core.Lobby.InLobby && Core.Lobby.IsHost);
 
-    internal static void AfterRefresh() { if (Chosen != 0) Enforce(); }
+    internal static void AfterLobbyRoutine() { if (Chosen != 0) Enforce(); }
 
     private static void OnLobbyChanged()
     {
-        _listKey = null;   // another lobby may use another key
         if (!Core.Lobby.InLobby) Chosen = 0;
         RefreshButton();
         if (Chosen != 0) Enforce();
@@ -77,38 +77,26 @@ internal static class NextHost
         if (!Plugin.On || Chosen == 0 || !Core.Lobby.IsHost || Core.Lobby.Current is not Steamworks.Data.Lobby lobby) return false;
         try
         {
-            _listKey ??= FindListKey(lobby);
-            if (_listKey == null) return false;
-            var lines = new List<string>((lobby.GetData(_listKey) ?? "").Split('\n'));
-            int at = lines.FindIndex(l => IdOf(l) == Chosen);
-            if (at < 0) { Chosen = 0; Status(Tx.T("nexthost.left")); return false; }
+            string entry = EntryOf(Chosen);
+            var lines = new List<string>((lobby.GetData(ListKey) ?? "").Split('\n'));
+            int at = lines.IndexOf(entry);
             if (at == 0) return true;
-            var line = lines[at];
+            if (at < 0)
+            {
+                // not in the list yet while still joining: the next rewrite has the player; gone from the lobby: back to automatic
+                if (!Core.Lobby.Members.Any(m => m.SteamId == Chosen)) { Chosen = 0; Status(Tx.T("nexthost.left")); }
+                return false;
+            }
             lines.RemoveAt(at);
-            lines.Insert(0, line);
-            return lobby.SetData(_listKey, string.Join("\n", lines));
+            lines.Insert(0, entry);
+            return lobby.SetData(ListKey, string.Join("\n", lines));
         }
-        catch (Exception e) { Plugin.L.LogWarning("next host: " + e.Message); return false; }
-    }
-
-    private static ulong IdOf(string line)
-    {
-        var m = IdLine.Match(line ?? "");
-        return m.Success && ulong.TryParse(m.Groups[1].Value, out ulong id) ? id : 0;
-    }
-
-    private static string FindListKey(Steamworks.Data.Lobby lobby)
-    {
-        ulong me = Core.Lobby.LocalSteamId;
-        var e = lobby.Data.GetEnumerator();
-        while (((System.Collections.IEnumerator)e).MoveNext())
+        catch (Exception e)
         {
-            var kv = e.Current;
-            if (string.IsNullOrEmpty(kv.Value)) continue;
-            var ids = kv.Value.Split('\n').Select(IdOf).ToList();
-            if (ids.All(id => id != 0) && ids.Contains(me)) return kv.Key;
+            if (!_failed) Plugin.L.LogWarning("next host: " + e.Message);   // once: this can run ten times a second in the lobby
+            _failed = true;
+            return false;
         }
-        return null;
     }
 
     // ---- window

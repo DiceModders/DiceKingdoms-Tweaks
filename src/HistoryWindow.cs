@@ -15,7 +15,7 @@ internal static class HistoryWindow
     private static UiWindow _window;
     private static UiText _text, _status;
     private static UiScroll _scroll;
-    private static UiButton _all, _chat, _events;
+    private static UiTabs _tabs;
     private static bool _showChat = true, _showEvents = true;
 
     internal static void Install(UiScope ui)
@@ -34,16 +34,16 @@ internal static class HistoryWindow
         _window = _ui?.Custom.Window(w =>
         {
             w.Title(Tx.T("history.title")).Size(560f, 480f).Position(40f, 40f).Draggable().Closable().Fullscreenable().FullscreenButton();
-            w.OnClose(() => { _window = null; _text = _status = null; _scroll = null; });
+            w.OnClose(() => { _window = null; _text = _status = null; _scroll = null; _tabs = null; });
+            // the game's own tab titles (UiKit 1.2): all / chat / events; Save next to the status line below
+            _tabs = w.Body.Tabs(new[] { Tx.T("history.all"), Tx.T("history.chat"), Tx.T("history.events") }, TabOf(_showChat, _showEvents),
+                tab => Filter(tab != 2, tab != 1));
+            _scroll = w.Body.Scroll(s => _text = s.Paragraph(""))?.FillWidth().FillHeight() as UiScroll;
             w.Body.Row(row =>
             {
-                _all = row.Button(Tx.T("history.all"), () => Filter(true, true))?.FillWidth() as UiButton;
-                _chat = row.Button(Tx.T("history.chat"), () => Filter(true, false))?.FillWidth() as UiButton;
-                _events = row.Button(Tx.T("history.events"), () => Filter(false, true))?.FillWidth() as UiButton;
-                row.Button(Tx.T("history.save"), Save)?.FillWidth();
+                _status = row.Text("")?.FillWidth();
+                row.Button(Tx.T("history.save"), Save)?.FixedW(140f);
             })?.Height(36f);
-            _scroll = w.Body.Scroll(s => _text = s.Paragraph(""))?.FillWidth().FillHeight() as UiScroll;
-            _status = w.Body.Text("");
         });
         Filter(_showChat, _showEvents);
     }
@@ -51,9 +51,12 @@ internal static class HistoryWindow
     private static void Filter(bool chat, bool events)
     {
         _showChat = chat; _showEvents = events;
-        _all?.Selected(chat && events); _chat?.Selected(chat && !events); _events?.Selected(!chat && events);
+        _tabs?.Select(TabOf(chat, events));
         Redraw();
     }
+
+    /// <summary>0 = all, 1 = chat, 2 = events.</summary>
+    private static int TabOf(bool chat, bool events) => chat && events ? 0 : chat ? 1 : 2;
 
     private static void Redraw()
     {

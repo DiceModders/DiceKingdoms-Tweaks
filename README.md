@@ -4,9 +4,9 @@ Quality-of-life tweaks for **Dice Kingdoms** (BepInEx 6 IL2CPP).
 
 ## What it does
 
-* **Anonymous attacks**: a **lobby rule** the host sets in Settings > Lobby > Rules. While it is on, nobody sees who attacks whom: the attacker flags next to the player names and the attack summaries of the scoreboard are hidden, and the other players' ships (also their attack previews), units and projectiles are drawn in grey (yours keep your colour; islands and buildings keep theirs). It only changes what is drawn, never the simulation; players without this mod simply keep seeing the flags.
+* **Anonymous attacks**: a **lobby rule** the host sets in the lobby's settings box (Mods > Match). While it is on, nobody sees who attacks whom: the attacker flags next to the player names and the attack summaries of the scoreboard are hidden, and the other players' ships (also their attack previews), units and projectiles are drawn in grey (yours keep your colour; islands and buildings keep theirs). It only changes what is drawn, never the simulation; players without this mod simply keep seeing the flags.
 * **History window** (top bar button; Escape closes it): every chat message and every event of the match in one scrollable window with *All / Chat / Events* filters. Up to 5000 lines are kept for the match; **Save** writes them to `BepInEx\history\`. The game's own chat and event log only show the latest lines.
-* **Choose the next host** (top bar button, shown only to the host): pick who becomes host when you leave; the mod keeps that player first in the game's own list of host candidates.
+* **Choose the next host** (top bar button, shown only to the host): pick who becomes host when you leave; the mod keeps that player first in the game's own list of host candidates, in the lobby and during the match.
 * **Settings > Game > Interface tweaks**: sliders for how many chat lines and event lines stay on screen and for how many seconds (0 keeps the game's own value), and a button that opens the History window.
 
 The whole mod can be switched off in the mod list; the game's own values come back.
@@ -28,7 +28,7 @@ The whole mod can be switched off in the mod list; the game's own values come ba
 ## Requirements
 
 * Dice Kingdoms with **BepInEx 6 IL2CPP (x64)**: see the wiki's [Mods Installation](https://dicemodders.github.io/DiceKingdoms-Modding-Wiki/guides/mod-installation/) guide. Start the game once so BepInEx creates its folders.
-* The DiceModders libraries in `BepInEx\plugins`: [ModCore](https://github.com/DiceModders/DiceKingdoms-ModCore) (`DiceModders.ModCore.dll`), [UiKit](https://github.com/DiceModders/UiKit) (`DiceModders.UiKit.dll`) and [ModBridge](https://github.com/DiceModders/DiceKingdoms-ModBridge) (`DiceModders.ModBridge.dll`, shows ModCore's mod list and lobby rules on the game's screens; without it the host has nothing to edit the lobby rule with). This mod does not contain copies of them.
+* The DiceModders libraries in `BepInEx\plugins`: [ModCore](https://github.com/DiceModders/DiceKingdoms-ModCore) (`DiceModders.ModCore.dll`), [UiKit](https://github.com/DiceModders/UiKit) 1.2.0 or newer (`DiceModders.UiKit.dll`) and [ModBridge](https://github.com/DiceModders/DiceKingdoms-ModBridge) (`DiceModders.ModBridge.dll`, shows ModCore's mod list and lobby rules on the game's screens; without it the host has nothing to edit the lobby rule with). This mod does not contain copies of them.
 
 ## Install (players)
 
